@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cache Archives | Red Edition</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #0f0f0f;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Чтобы блюр не создавал полос прокрутки */
+            position: relative;
+        }
+
+        /* Настройка фонового изображения с блюром */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('Cache-CS2-1024x576-3085462759.jpg');
+            background-size: cover;
+            background-position: center;
+            filter: blur(8px) brightness(0.4); /* Заблюривание и затемнение */
+            z-index: -1;
+            transform: scale(1.1); /* Чтобы края не белели при блюре */
+        }
+
+        .main-card {
+            background: rgba(30, 30, 30, 0.9); /* Полупрозрачный фон для карточки */
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(255, 77, 77, 0.2);
+            width: 100%;
+            max-width: 600px;
+            border: 1px solid rgba(255, 77, 77, 0.3);
+            backdrop-filter: blur(10px); /* Дополнительный эффект стекла */
+        }
+
+        h1 {
+            text-align: center;
+            color: #ff4d4d;
+            margin-bottom: 30px;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 77, 77, 0.5);
+        }
+
+        .zones-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .zone {
+            background: rgba(40, 40, 40, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #ff4d4d;
+        }
+
+        .zone-title {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 15px;
+            color: #ff4d4d;
+            font-size: 13px;
+            letter-spacing: 1px;
+        }
+
+        .link-item {
+            display: block;
+            color: #ccc;
+            text-decoration: none;
+            margin-bottom: 10px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .link-item:hover {
+            color: #fff;
+            padding-left: 5px;
+            text-shadow: 0 0 8px #ff4d4d;
+        }
+
+        .btn-pings {
+            display: block;
+            text-align: center;
+            background: #ff4d4d;
+            color: #fff;
+            text-decoration: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 77, 77, 0.3);
+        }
+
+        .btn-pings:hover {
+            background: #ff1a1a;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 77, 77, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-card">
+    <h1>Находки на de_cache</h1>
+
+    <div class="zones-container">
+        <div class="zone">
+            <span class="zone-title">ZONE 01: LINKS</span>
+            <a href="https://discord.gg/JwwCqBCekd" class="link-item" target="_blank">▸ Discord HLX</a>
+            <a href="https://discord.gg/CumZW6VHnn" class="link-item" target="_blank">▸ Discord Gabe Follower</a>
+            <a href="https://www.reddit.com/r/halflife3/" class="link-item" target="_blank">▸ Reddit HL3</a>
+        </div>
+
+        <div class="zone">
+            <span class="zone-title">ZONE 02: ARCHIVES</span>
+            <a href="pings.html" class="link-item">▸ PINGS</a>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>
