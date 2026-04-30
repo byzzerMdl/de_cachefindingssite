@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+
+    <style>
+        :root {
+            --bg-color: #0a0000;
+            --grid-color: rgba(139, 0, 0, 0.2);
+            --accent-red: #ff0000;
+            --text-color: #ffcccc;
+            --panel-bg: rgba(30, 0, 0, 0.95);
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+
+        /* Хедер */
+        .header {
+            position: absolute; top: 0; width: 100%; height: 40px;
+            background: linear-gradient(to bottom, #200, transparent);
+            border-bottom: 1px solid var(--accent-red);
+            display: flex; align-items: center; justify-content: center;
+            letter-spacing: 3px; z-index: 1000; font-weight: bold;
+        }
+
+        /* Контейнер для зума и перемещения */
+        #viewport {
+            width: 100vw; height: 100vh;
+            cursor: grab;
+            position: relative;
+        }
+
+        #map-origin {
+            position: absolute;
+            transform-origin: center;
+            will-change: transform;
+        }
+
+        /* Динамическая сетка */
+        #grid-canvas {
+            position: absolute;
+            top: -5000px; left: -5000px;
+            width: 10000px; height: 10000px;
+            pointer-events: none;
+        }
+
+        /* Точки звуков */
+        .sound-point {
+            position: absolute;
+            width: 10px; height: 10px;
+            background-color: var(--accent-red);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-red);
+            transform: translate(-50%, -50%);
+            transition: transform 0.2s;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .sound-point:hover {
+            background-color: #fff;
+            box-shadow: 0 0 20px #fff;
+            transform: translate(-50%, -50%) scale(2);
+        }
+
+        /* Инфо-панель */
+        #info-panel {
+            position: fixed; top: 60px; left: 20px;
+            background: var(--panel-bg);
+            border: 1px solid var(--accent-red);
+            padding: 15px; pointer-events: none;
+            display: none; width: 280px; z-index: 2000;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Нижняя панель */
+        .footer-panel {
+            position: absolute; bottom: 0; width: 100%;
+            height: 50px; background: var(--panel-bg);
+            border-top: 1px solid var(--accent-red);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; box-sizing: border-box; z-index: 1000;
+        }
+
+        .footer-title {
+            font-size: 1.2em; font-weight: bold; color: var(--accent-red);
+            text-shadow: 0 0 5px var(--accent-red);
+        }
+
+        #lang-switch button {
+            background: transparent; border: 1px solid var(--accent-red);
+            color: var(--text-color); padding: 5px 12px; cursor: pointer;
+            margin-left: 5px; transition: 0.3s;
+        }
+        #lang-switch button.active {
+            background: var(--accent-red); color: #000;
+        }
+
+        .controls-hint { font-size: 0.8em; color: #844; }
+    </style>
+</head>
+<body>
+
+
+<div id="info-panel">
+    <h3 id="info-title" style="margin-top:0; color:var(--accent-red)"></h3>
+    <div id="info-details" style="font-size: 0.9em; line-height: 1.4;"></div>
+</div>
+
+<div id="viewport">
+    <div id="map-origin">
+        <canvas id="grid-canvas"></canvas>
+        <div id="points-layer"></div>
+    </div>
+</div>
+
+<div class="footer-panel">
+    <div class="footer-title">SOUND SCAPES</div>
+    <div class="controls-hint">WHEEL: ZOOM | DRAG: MOVE</div>
+    <div id="lang-switch">
+        <button onclick="setLang('ru')" id="btn-ru" class="active">RU</button>
+        <button onclick="setLang('en')" id="btn-en">EN</button>
+    </div>
+</div>
+
+<script>
+    // Данные из файла
+    const soundData = [
+        { name: "Cache.TStart.BG", x: 2926, y: -68, vol: 0.3, file: "exterior_10.vsnd" },
+        { name: "Cache.Truck.BG", x: -1182, y: 517, vol: 0.4, file: "cache_mid_outside_01.vsnd" },
+        { name: "Cache.ABombsite.BG", x: -666, y: 2211, vol: 0.3, file: "cache_abomb_outside_01.vsnd" },
+        { name: "Cache.CTStart.Birds", x: -1973, y: -675, vol: 0.5, file: "cache_ctspawn_outside_01.vsnd" },
+        { name: "Cache.BBombsite.BG", x: -72, y: -1719, vol: 0.2, file: "interior_tunnel_01.vsnd" },
+        { name: "Cache.Sunroom.BG", x: 804, y: -1623, vol: 0.5, file: "cache_ctspawn_outside_01.vsnd" },
+        { name: "Cache.TreeRoom.Tree", x: -1092, y: -1049, vol: 1.0, file: "treeroom_tree_01.vsnd" },
+        { name: "Cache.GeigerRelay", x: 3231, y: 363, vol: 0.25, file: "geiger.vsnd" },
+        { name: "Cache.Middle.BG", x: 196, y: 312, vol: 0.3, file: "outside_barren_02.vsnd" },
+        { name: "Cache.Urban.BG", x: 1340, y: 794, vol: 0.2, file: "cache_mid_outside_01.vsnd" }
+    ];
+
+    const translations = {
+        ru: { vol: "Громкость", file: "Файл", coords: "Координаты" },
+        en: { vol: "Volume", file: "File", coords: "Coordinates" }
+    };
+
+    let currentLang = 'ru';
+    let scale = 0.5;
+    let translateX = window.innerWidth / 2;
+    let translateY = window.innerHeight / 2;
+
+    const viewport = document.getElementById('viewport');
+    const origin = document.getElementById('map-origin');
+    const canvas = document.getElementById('grid-canvas');
+    const ctx = canvas.getContext('2d');
+    const infoPanel = document.getElementById('info-panel');
+
+    function setLang(lang) {
+        currentLang = lang;
+        document.querySelectorAll('#lang-switch button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + lang).classList.add('active');
+    }
+
+    // Отрисовка сетки с координатами
+    function drawGrid() {
+        const size = 10000;
+        const step = 200; // Шаг сетки в игровых единицах
+        canvas.width = size;
+        canvas.height = size;
+        
+        ctx.strokeStyle = "rgba(139, 0, 0, 0.3)";
+        ctx.fillStyle = "rgba(139, 0, 0, 0.15)";
+        ctx.font = "12px Arial";
+
+        for (let x = 0; x <= size; x += step) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0); ctx.lineTo(x, size);
+            ctx.stroke();
+            
+            for (let y = 0; y <= size; y += step) {
+                if (x % 400 === 0 && y % 400 === 0) {
+                    // Перевод координат холста в игровые координаты (центральная точка 5000, 5000)
+                    const gameX = (x - 5000);
+                    const gameY = (5000 - y);
+                    ctx.fillText(`${gameX},${gameY}`, x + 5, y - 5);
+                }
+                if (x === 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y); ctx.lineTo(size, y);
+                    ctx.stroke();
+                }
+            }
+        }
+    }
+
+    function updateTransform() {
+        origin.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+    }
+
+    // Зум
+    viewport.onwheel = (e) => {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? 0.9 : 1.1;
+        scale *= delta;
+        scale = Math.min(Math.max(0.1, scale), 3);
+        updateTransform();
+    };
+
+    // Перемещение (Drag)
+    let isDragging = false;
+    let startX, startY;
+
+    viewport.onmousedown = (e) => {
+        isDragging = true;
+        startX = e.clientX - translateX;
+        startY = e.clientY - translateY;
+        viewport.style.cursor = 'grabbing';
+    };
+
+    window.onmousemove = (e) => {
+        if (!isDragging) return;
+        translateX = e.clientX - startX;
+        translateY = e.clientY - startY;
+        updateTransform();
+    };
+
+    window.onmouseup = () => {
+        isDragging = false;
+        viewport.style.cursor = 'grab';
+    };
+
+    // Инициализация точек
+    function initPoints() {
+        const layer = document.getElementById('points-layer');
+        soundData.forEach(sound => {
+            const point = document.createElement('div');
+            point.className = 'sound-point';
+            
+            // Позиционирование относительно центра сетки (5000, 5000)
+            point.style.left = (5000 + sound.x) + 'px';
+            point.style.top = (5000 - sound.y) + 'px';
+
+            point.onmouseover = () => {
+                infoPanel.style.display = 'block';
+                document.getElementById('info-title').innerText = sound.name;
+                document.getElementById('info-details').innerHTML = `
+                    <b>${translations[currentLang].vol}:</b> ${sound.vol}<br>
+                    <b>${translations[currentLang].file}:</b> ${sound.file}<br>
+                    <b>${translations[currentLang].coords}:</b> [${sound.x}, ${sound.y}]
+                `;
+            };
+            point.onmouseout = () => infoPanel.style.display = 'none';
+            layer.appendChild(point);
+        });
+    }
+
+    drawGrid();
+    initPoints();
+    updateTransform();
+</script>
+
+</body>
+</html>
